@@ -70,14 +70,20 @@ export function build<EventShape>(
     return items;
   };
 
+  // the table is keyed by entityId alone, so every entity type shares one key space. Without
+  // the filter, loading an id as this entity type would return another type's commits under
+  // that id. With it, a write to such an id starts at version 0, which the other type's
+  // stream already holds, so the append fails instead of landing in that stream.
   const queryCommits = async (entityId: string, version: number) => {
     const items = await queryAll({
       TableName: tableName,
       ConsistentRead: true,
       KeyConditionExpression: "entityId = :entityId and version >= :version",
+      FilterExpression: "entityName = :entityName",
       ExpressionAttributeValues: {
         ":entityId": { S: entityId },
         ":version": { N: version.toString() },
+        ":entityName": { S: entityName },
       },
     });
 
@@ -90,6 +96,8 @@ export function build<EventShape>(
       return commits.flatMap((c) => c.events);
     },
     loadCommits: (entityId) => queryCommits(entityId, 0),
+    // the index is keyed by entityName, so the key condition already limits this to this
+    // entity type. DynamoDB rejects a filter on an index key attribute.
     listCommits: async (sinceCommitId = "0") => {
       const params = {
         TableName: tableName,

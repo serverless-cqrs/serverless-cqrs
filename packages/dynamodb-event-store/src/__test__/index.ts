@@ -55,9 +55,11 @@ test("loadEvents", async (assert) => {
     TableName: "fooTable",
     ConsistentRead: true,
     KeyConditionExpression: "entityId = :entityId and version >= :version",
+    FilterExpression: "entityName = :entityName",
     ExpressionAttributeValues: {
       ":entityId": { S: "p123" },
       ":version": { N: "0" },
+      ":entityName": { S: "foo" },
     },
   };
 
@@ -67,8 +69,26 @@ test("loadEvents", async (assert) => {
 
   const sentParams = ddbMock.call(0).args[0].input;
 
-  assert.same(sentParams, expectedParams, "queries dynamodb for events");
+  assert.same(sentParams, expectedParams, "queries dynamodb for this entity type's events");
   assert.same(res, events, "returns parsed events");
+});
+
+test("loadEvents - from a version", async (assert) => {
+  ddbMock.reset();
+
+  ddbMock.on(QueryCommand).resolves({ Items: [] });
+
+  await build({ entityName: "foo" }, clientParams).loadEvents("p123", 5);
+
+  assert.same(
+    (ddbMock.call(0).args[0].input as any).ExpressionAttributeValues,
+    {
+      ":entityId": { S: "p123" },
+      ":version": { N: "5" },
+      ":entityName": { S: "foo" },
+    },
+    "keeps the entity type filter alongside the version"
+  );
 });
 
 const item = (entityId: string, version: number, events: any[]) => ({
@@ -100,6 +120,22 @@ test("loadEvents - pagination", async (assert) => {
   );
 });
 
+test("loadEvents - a page the filter emptied", async (assert) => {
+  ddbMock.reset();
+
+  // a filtered page can come back with no items and still have more after it
+  const lastKey = { entityId: { S: "p123" }, version: { N: "7" } };
+  ddbMock
+    .on(QueryCommand)
+    .resolvesOnce({ Items: [], LastEvaluatedKey: lastKey })
+    .resolvesOnce({ Items: [item("p123", 8, ["a"])] });
+
+  const res = await build({ entityName: "foo" }, clientParams).loadEvents("p123");
+
+  assert.same(res, ["a"], "keeps reading past the empty page");
+  assert.equal(ddbMock.calls().length, 2, "follows LastEvaluatedKey");
+});
+
 test("loadCommits", async (assert) => {
   ddbMock.reset();
 
@@ -113,12 +149,14 @@ test("loadCommits", async (assert) => {
       TableName: "fooTable",
       ConsistentRead: true,
       KeyConditionExpression: "entityId = :entityId and version >= :version",
+      FilterExpression: "entityName = :entityName",
       ExpressionAttributeValues: {
         ":entityId": { S: "p123" },
         ":version": { N: "0" },
+        ":entityName": { S: "foo" },
       },
     },
-    "queries every commit for the entity"
+    "queries every commit of this entity type for the entity"
   );
   assert.match(
     res,
