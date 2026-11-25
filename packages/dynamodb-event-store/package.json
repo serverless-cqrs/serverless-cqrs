@@ -17,7 +17,7 @@
   "devDependencies": {
     "@aws-sdk/client-dynamodb": "^3.921.0",
     "aws-sdk-client-mock": "^4.1.0",
-    "tap": "^21.1.1",
+    "tap": "^21.8.1",
     "ts-node": "^10.9.2"
   },
   "dependencies": {

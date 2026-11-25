@@ -2,10 +2,16 @@
   "name": "root",
   "private": true,
   "devDependencies": {
-    "tap": "^18.1.4",
+    "tap": "^21.8.1",
     "typescript": "^5.1.6"
   },
   "workspaces": [
     "packages/*"
-  ]
+  ],
+  "overrides": {
+    "tap": {
+      "glob": "^14.0.6",
+      "minimatch": "^11.0.9"
+    }
+  }
 }
