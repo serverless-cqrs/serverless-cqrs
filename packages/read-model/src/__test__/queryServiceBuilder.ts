@@ -83,6 +83,23 @@ test("search", async (assert) => {
   assert.same(res, expected, "returns for search");
 });
 
+test("search - withTotal: false reaches the store, and the result has no total", async (assert) => {
+  const searches: any[] = [];
+  const uncounted = build({
+    repository: {
+      ...repository,
+      // what a store returns when it skips the count
+      search: async (params) => (searches.push(params), { data: (await repository.search(params)).data }),
+    },
+  });
+
+  const res = await uncounted.search({ filter: { userId: "u123" }, withTotal: false });
+
+  assert.same(searches, [{ filter: { userId: "u123" }, withTotal: false, consistentRead: false }]);
+  assert.same(res, { data: [{ id: "a123", userId: "u123" }] });
+  assert.notOk("total" in res, "no total key at all");
+});
+
 test("only an explicit consistentRead: true reads the primary", async (assert) => {
   const reads: any[] = [];
   const recording = build({

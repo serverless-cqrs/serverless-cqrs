@@ -25,12 +25,18 @@ export interface QueryService<ProjectionShape> {
     ids: ID[];
     consistentRead?: boolean;
   }) => Promise<QueryServiceResult<ProjectionShape>[]>;
-  search: (params: any) => Promise<QueryServiceSearchResults<ProjectionShape>>;
+  // withTotal: false skips counting the matches (see the store's search params), so there's no
+  // total. Any other search counts them.
+  search(params: { withTotal: false; [key: string]: any }): Promise<QueryServicePage<ProjectionShape>>;
+  search(params: any): Promise<QueryServiceSearchResults<ProjectionShape>>;
 }
 
-export interface QueryServiceSearchResults<ProjectionShape> {
-  total: number;
+export interface QueryServicePage<ProjectionShape> {
   data: QueryServiceResult<ProjectionShape>[];
+}
+
+export interface QueryServiceSearchResults<ProjectionShape> extends QueryServicePage<ProjectionShape> {
+  total: number;
 }
 
 export interface RefreshService<EventShape> {

@@ -298,12 +298,16 @@ export function build<AggregateShape>(
         options.sort = [field, order.toLowerCase()];
       }
       const readFrom = params.consistentRead === false ? { readPreference: "secondaryPreferred" as const } : {};
-      const total = await collection().countDocuments(countFilter, readFrom);
+      // withTotal: false skips the count. Even IXONLYSCAN reads an index entry per match, and
+      // a filter no single index covers fetches a document per match instead, so for a caller
+      // paging through results it can cost far more than the page.
+      const total =
+        params.withTotal === false ? undefined : await collection().countDocuments(countFilter, readFrom);
       const results = await collection().find(findFilter, { ...options, ...readFrom }).toArray();
 
       return {
         data: results.map(parseResult),
-        total,
+        ...(total !== undefined && { total }),
       };
     },
   };

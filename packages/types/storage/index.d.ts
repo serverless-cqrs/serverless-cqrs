@@ -57,6 +57,13 @@ interface BasicListParams extends ReadOptions {
     field: string;
     order: "DESC" | "ASC";
   };
+  /**
+   * false skips counting the matches, so the result has no `total`. The count is a second query
+   * over every match, and can cost far more than the page itself: worth skipping for a caller
+   * that walks the pages and never reads the total. A store that gets the total for free may
+   * still return it.
+   */
+  withTotal?: boolean;
 }
 
 type ProjectionSearchParams<ProjectionShape> =
@@ -77,9 +84,11 @@ type ProjectionSearchParams<ProjectionShape> =
       pagination?: never;
       sort?: never;
       consistentRead?: never;
+      withTotal?: never;
     };
 
 interface StorageSearchResults<ProjectionShape> {
   data: Projection<ProjectionShape>[];
-  total: number;
+  // absent when the search asked for withTotal: false.
+  total?: number;
 }

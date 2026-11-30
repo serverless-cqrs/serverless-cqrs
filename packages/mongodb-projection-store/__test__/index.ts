@@ -1012,6 +1012,22 @@ test("search - otherwise, reads stay on the primary", async (assert) => {
   ]);
 });
 
+test("search - withTotal: false skips the count", async (assert) => {
+  const adapter = await searchAdapter(assert);
+  await adapter.set({ id: "a", version: 1, state: { foo: "bar" } });
+  await adapter.set({ id: "b", version: 1, state: { foo: "bar" } });
+
+  capturedReadPreferences.length = 0;
+  const page = await adapter.search({ filter: { foo: "bar" }, pagination: { page: 1, perPage: 1 }, withTotal: false });
+  assert.same(capturedReadPreferences, [["find", undefined]], "only the find runs");
+  assert.same(page, { data: [{ id: "a", version: 1, state: { foo: "bar" } }] }, "and there's no total");
+
+  capturedReadPreferences.length = 0;
+  const counted = await adapter.search({ filter: { foo: "bar" }, pagination: { page: 1, perPage: 1 }, withTotal: true });
+  assert.same(capturedReadPreferences, [["count", undefined], ["find", undefined]], "withTotal: true still counts");
+  assert.equal(counted.total, 2);
+});
+
 test("get and batchGet read a replica only on consistentRead: false", async (assert) => {
   const adapter = await searchAdapter(assert);
 

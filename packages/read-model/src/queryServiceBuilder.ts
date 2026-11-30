@@ -18,16 +18,18 @@ export function build<ProjectionShape, EventShape>({
       const results = await repository.getByIds(ids, { consistentRead: consistentRead === true });
       return results.map((e) => ({ id: e.id, ...e.state }));
     },
-    search: async (params) => {
+    // one implementation for both of QueryService's search signatures: total is there unless
+    // the search asked for withTotal: false.
+    search: (async (params: any) => {
       const { data, total } = await repository.search({
         ...params,
         consistentRead: params?.consistentRead === true,
       });
 
       return {
-        total,
+        ...(total !== undefined && { total }),
         data: data.map((e) => ({ id: e.id, ...e.state })),
       };
-    },
+    }) as QueryService<ProjectionShape>["search"],
   };
 }
